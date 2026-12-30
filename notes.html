@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.prog-toggle { margin-left: 8px; font-size: 0.85em; }
+.prog-box { margin: 6px 0 10px 18px; padding: 8px 10px; border-left: 3px solid #cbd5e1; }
+.prog-list { margin: 0 0 6px; padding-left: 18px; }
+.prog-empty { margin: 0 0 6px; color: #64748b; }
+.prog-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.prog-text { flex: 1 1 160px; }
+</style>
+</head>
+<body>
+<main>
+<p><a href="exams.html">&larr; Exams</a></p>
+<p><a class="back-btn back-to-list" href="workout.html" style="text-decoration:none">‹ Back to the list</a></p>
+<h1 id="notes-title">Notes</h1>
+<ul id="notes-list"></ul>
+<p id="no-notes" hidden>No notes yet.</p>
+<p>
+<input id="note-input" type="text" placeholder="Type a note" size="40">
+<button id="add-btn" type="button">Add note</button>
+</p>
+</main>
+<script src="notes.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>

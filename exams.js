@@ -20,11 +20,15 @@ function setView() {
   if (ptBox) ptBox.hidden = view !== 'categories';
   const invBox = document.getElementById('inventory-box');
   if (invBox) invBox.hidden = view !== 'categories';
-  document.getElementById('level-categories').hidden = view !== 'categories';
-  document.getElementById('level-chapters').hidden = view !== 'chapters';
-  document.getElementById('level-exams').hidden = view !== 'exams';
+  const lcEl = document.getElementById('level-categories');
+  if (lcEl) lcEl.hidden = view !== 'categories';
+  const lchEl = document.getElementById('level-chapters');
+  if (lchEl) lchEl.hidden = view !== 'chapters';
+  const leEl = document.getElementById('level-exams');
+  if (leEl) leEl.hidden = view !== 'exams';
   const back = document.getElementById('back-btn');
   const crumb = document.getElementById('crumb');
+  if (back && crumb) {
   if (view === 'categories') {
     back.hidden = true;
     crumb.textContent = 'Exams';
@@ -40,6 +44,7 @@ function setView() {
     back.hidden = false;
     back.textContent = '\u2190 ' + selCategory;
     crumb.textContent = 'Exams / ' + selCategory + ' / ' + chapterLabel(selChapter);
+  }
   }
   renderCatLinks();
 }
@@ -71,6 +76,7 @@ function navCard(label, sub, color, onclick) {
 
 function renderCategories() {
   const wrap = document.getElementById('level-categories');
+  if (!wrap) return;
   wrap.innerHTML = '';
   const cats = [];
   allExams.forEach(e => {
@@ -389,6 +395,7 @@ function renderCategories() {
 
 function renderChapters() {
   const wrap = document.getElementById('level-chapters');
+  if (!wrap) return;
   wrap.innerHTML = '';
   const inCat = allExams.filter(e => (e.category || 'General') === selCategory);
   const chs = [];
@@ -418,6 +425,7 @@ function renderChapters() {
 
 function buildCards() {
   const wrap = document.getElementById('exam-cards');
+  if (!wrap) return;
   allExams.forEach((e, i) => {
     const n = i + 1;
     const color = PALETTE[(n - 1) % PALETTE.length];
@@ -586,8 +594,10 @@ fetch('index.json?v=4', { cache: 'no-store' })
   .then(data => {
     allExams = data.exams || [];
     if (!allExams.length) {
-      document.getElementById('empty').hidden = false;
-      document.getElementById('level-exams').hidden = false;
+      const emEl = document.getElementById('empty');
+      if (emEl) emEl.hidden = false;
+      const leEl2 = document.getElementById('level-exams');
+      if (leEl2) leEl2.hidden = false;
       return;
     }
     buildCards();
@@ -598,7 +608,8 @@ fetch('index.json?v=4', { cache: 'no-store' })
     setView();
   });
 
-document.getElementById('back-btn').addEventListener('click', () => {
+const backBtnEl = document.getElementById('back-btn');
+if (backBtnEl) backBtnEl.addEventListener('click', () => {
   if (view === 'exams') { view = selChapter === 'Other' ? 'categories' : 'chapters'; }
   else if (view === 'chapters') { view = 'categories'; }
   setView();
