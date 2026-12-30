@@ -1,0 +1,260 @@
+{
+ "exams": [
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "workout-reference-weight.json",
+   "ladder": true,
+   "region": "upper",
+   "title": "Upper Body — Reference Weight"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-chest.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Chest"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-shoulders.json",
+   "ladder": true,
+   "region": "upper",
+   "title": "Upper Body — Shoulders"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-upper-back.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Upper back"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-rotator-cuffs.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Rotator cuffs"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-lats.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Lats"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-lower-abs.json",
+   "title": "Lower Body — Lower Abs",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "upperbody-lower-back.json",
+   "notes": true,
+   "region": "lower",
+   "title": "Lower Body — Lower back"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-hamstrings.json",
+   "ladder": true,
+   "region": "lower",
+   "title": "Lower Body — Hamstrings"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-quadriceps.json",
+   "title": "Lower Body — Quadriceps",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-vmo.json",
+   "title": "Lower Body — VMO",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-gastrocnemius.json",
+   "title": "Lower Body — Gastrocnemius",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-soleus.json",
+   "title": "Lower Body — Soleus",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-hip-muscles.json",
+   "notes": true,
+   "region": "lower",
+   "title": "Lower Body — Hips"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-abductor.json",
+   "title": "Lower Body — Abductor",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-adductor.json",
+   "title": "Lower Body — Adductor",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Lower Body",
+   "file": "lowerbody-glutes.json",
+   "title": "Lower Body — Glutes",
+   "notes": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "file": "lowerbody-reference-weight.json",
+   "title": "Lower Body — Reference Weight",
+   "chapter": "Lower Body",
+   "ladder": true,
+   "region": "lower"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Abdomen",
+   "file": "upperbody-abdominals.json",
+   "notes": true,
+   "region": "abdomen",
+   "title": "Abdomen — Abdominals"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Abdomen",
+   "file": "upperbody-obliques.json",
+   "notes": true,
+   "region": "abdomen",
+   "title": "Abdomen — Obliques"
+  },
+  {
+   "category": "Workout Elements",
+   "file": "abdomen-reference-weight.json",
+   "title": "Abdomen — Reference Weight",
+   "chapter": "Abdomen",
+   "ladder": true,
+   "region": "abdomen"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-biceps.json",
+   "ladder": true,
+   "region": "upper",
+   "title": "Upper Body — Biceps"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-triceps.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Triceps"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-forearms.json",
+   "notes": true,
+   "region": "upper",
+   "title": "Upper Body — Forearms"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Upper Body",
+   "file": "upperbody-upper-traps.json",
+   "title": "Upper Body — Upper Traps",
+   "notes": true,
+   "region": "upper"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "running-1-mile.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — 1 Mile"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "running-2-mile.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — 2 Mile"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "running-3-mile.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — 3 Mile"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "stair-master.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — Stair Master"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "weighted-stair-master.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — Weighted Stair Master"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "weight-vest-run.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — Weight Vest Run"
+  },
+  {
+   "category": "Workout Elements",
+   "chapter": "Running",
+   "file": "incline-treadmill.json",
+   "notes": true,
+   "region": "running",
+   "title": "Running — Incline Treadmill"
+  }
+ ]
+}

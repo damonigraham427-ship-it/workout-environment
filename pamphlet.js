@@ -1,5 +1,6 @@
-// Pamphlet for exams.html (Workout Environment): one page for now.
-// Page 1 is empty, ready for content. The existing sections were moved
+// Pamphlet for exams.html (Workout Environment): two pages.
+// Page 1 is the Workout feed; Page 2 is the notes section (the
+// portal notepad). The existing sections were moved
 // into these pages in exams.html; their ids, links and storage keys
 // are unchanged, so the existing scripts keep working as before.
 // Page tabs sit in a fixed order; there are no reorder controls.
@@ -8,7 +9,7 @@
 // Reordering only changes the display/flipping order; no page's
 // content, title or number is changed.
 (function () {
-  var pages = [1];
+  var pages = [1, 2];
   var lastPage = pages[pages.length - 1];
   var current = 1;
   var ORDER_KEY = 'pamphlet-page-order';
