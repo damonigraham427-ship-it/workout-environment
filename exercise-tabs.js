@@ -1,110 +1,182 @@
-// Exercise tabs (Damoni, Dec 30, 2026): a tab bar at the top of the
-// Workout Environment front page carrying every exercise name — one
-// tab per Workout Progress row (pending.js) and one tab per Workout
-// Log Book page (workout-book.js), including the Log Book pages the
-// pager keeps off screen. Names only: no logged weights, dates, sets,
-// section headings, or buttons. Tapping a progress tab scrolls to
-// that row and flashes it. Tapping a Log Book tab points the book's
-// saved view at that page (its scroll + pageId, category All) and
-// reloads, so the book opens on that page; the reload then scrolls
-// the book into view. This file reads his data, it never writes it —
-// the only writes are the book's own view key and a session flag.
+// Exercise tabs (Damoni, Dec 30, 2026, v2): Page 1 of the Workout
+// Environment is blank except for this tab bar at the top. One tab
+// per exercise name from his Workout Progress list — the same rows
+// pending.js used to render (same index entries, same data files,
+// same localStorage keys, same pending rule: a ladder group shows
+// while it has an undated next step; a notes list shows when never
+// added to, plus each note item that has progress). His front-page
+// edit layer ('pendingEdits') is honored for names he renamed, rows
+// he removed, and his saved order. Each tab is a link to that
+// exercise's own page on the Workout site: ladder.html?ladder=<file>
+// for ladder lists, notes.html?notes=<file> for note lists — the
+// same "Open list" addresses workout-topics.js uses. His own added
+// texts ('+ Add a text') have no page on the Workout site, so they
+// get no tab. This file only reads his data; it never writes it.
 (function () {
   var page1 = document.getElementById('pamphlet-page-1');
-  var pdBox = document.getElementById('pending-box');
-  var wbBox = document.getElementById('workout-book-box');
-  if (!page1 || !pdBox || !wbBox) return;
+  if (!page1) return;
+  var WORKOUT = 'https://damonigraham427-ship-it.github.io/workout/';
 
   var st = document.createElement('style');
   st.textContent =
     '#exercise-tabs{display:flex;flex-wrap:wrap;gap:0.25rem;justify-content:center;margin:0 0 1rem}' +
-    '#exercise-tabs button{font-size:0.6rem;line-height:1.15;font-weight:700;padding:0.25rem 0.4rem;background:#fff;border:1.5px solid #1e3a8a;border-radius:6px;color:#1e3a8a;cursor:pointer}' +
-    '#exercise-tabs button.et-book{border-color:#0f766e;color:#0f766e}';
+    '#exercise-tabs a{font-size:0.6rem;line-height:1.15;font-weight:700;padding:0.25rem 0.4rem;background:#fff;border:1.5px solid #1e3a8a;border-radius:6px;color:#1e3a8a;text-decoration:none;text-align:center}';
   document.head.appendChild(st);
 
   var bar = document.createElement('div');
   bar.id = 'exercise-tabs';
-  page1.insertBefore(bar, page1.firstChild.nextSibling); // under the Page 1 heading
+  page1.appendChild(bar);
 
-  function pageScrollOf(p) {
-    return (p.scroll === 'lower' || p.scroll === 'running') ? p.scroll : 'upper';
+  function parse(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || 'null');
+      return (v && typeof v === 'object') ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function parseRaw(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      var v = JSON.parse(raw);
+      return (v && typeof v === 'object') ? v : null;
+    } catch (e) { return null; }
   }
 
-  function collect() {
-    var tabs = [];
-    pdBox.querySelectorAll('tr[data-row-id]').forEach(function (tr) {
-      var td = tr.querySelector('td.tname') || tr.querySelector('td[colspan]');
-      var label = td ? td.textContent.replace(/\s+/g, ' ').trim() : '';
-      if (label) tabs.push({ kind: 'row', id: tr.getAttribute('data-row-id'), label: label });
-    });
-    var book = null;
-    try { book = JSON.parse(localStorage.getItem('workoutBook') || 'null'); } catch (e) { book = null; }
-    if (book && Array.isArray(book.pages)) {
-      var removed = book.removed || {};
-      book.pages.forEach(function (p) {
-        var rt = removed[p.id];
-        if (typeof rt === 'number' && rt >= (p.ts || 0)) return;
-        var label = (p.title || '').replace(/\s+/g, ' ').trim();
-        if (label) tabs.push({ kind: 'book', id: p.id, scroll: pageScrollOf(p), label: label });
-      });
+  // Same grouping as the old Workout Progress list.
+  var GROUPS = ['Upper Body', 'Abdominal', 'Lower Body', 'Running', 'General'];
+  function groupOf(e) {
+    var r = e.region || '';
+    if (r === 'upper') return 'Upper Body';
+    if (r === 'abdomen') return 'Abdominal';
+    if (r === 'lower') return 'Lower Body';
+    if (r === 'running' || r === 'vest' || r === 'incline') return 'Running';
+    return 'General';
+  }
+  var GROUP_AREA = {
+    'Lower back': 'Lower Body', 'Hamstrings': 'Lower Body', 'Hip Muscles': 'Lower Body',
+    'Abdominals': 'Abdominal', 'Obliques': 'Abdominal',
+    'Chest': 'Upper Body', 'Shoulders': 'Upper Body', 'Upper back': 'Upper Body',
+    'Rotator cuffs': 'Upper Body', 'Lats': 'Upper Body', 'Biceps': 'Upper Body',
+    'Triceps': 'Upper Body', 'Forearms': 'Upper Body'
+  };
+  function groupFor(e, groupName) { return GROUP_AREA[groupName] || groupOf(e); }
+
+  function shortTitle(e) {
+    var t = e.title || e.file || '';
+    var pre = (e.category || '') + ' \u2014 ';
+    if (e.category && t.indexOf(pre) === 0) return t.slice(pre.length);
+    var i = t.indexOf('\u2014');
+    return i >= 0 ? t.slice(i + 1).trim() : t;
+  }
+
+  function nextStep(entry, group) {
+    var dates = parse('ladderDates:' + entry.file, {});
+    var added = parse('ladderAdded:' + entry.file, {});
+    var steps = (group.steps || []).concat(added[group.name] || []);
+    for (var i = 0; i < steps.length; i++) {
+      if (!dates[group.name + '|' + steps[i]]) return steps[i];
     }
-    return tabs;
+    return null;
+  }
+
+  function latestProgress(file) {
+    var all = parse('noteProgress:' + file, {});
+    var out = [];
+    Object.keys(all).forEach(function (text) {
+      var arr = Array.isArray(all[text]) ? all[text].slice() : [];
+      if (!arr.length) return;
+      arr.sort(function (a, b) { return (a.d < b.d ? -1 : a.d > b.d ? 1 : 0); });
+      var last = arr[arr.length - 1];
+      if (last && last.t) out.push({ text: text });
+    });
+    return out;
+  }
+
+  function buildRows(loaded) {
+    var rows = [];
+    (loaded || []).forEach(function (item) {
+      if (!item) return;
+      var e = item.entry;
+      if (item.notesEntry) {
+        var stored = parseRaw('workoutNotes:' + e.file);
+        if (!stored || !stored.length) {
+          rows.push({ id: 'N|' + e.file, label: shortTitle(e), group: groupOf(e), href: WORKOUT + 'notes.html?notes=' + encodeURIComponent(e.file) });
+        }
+        latestProgress(e.file).forEach(function (lp) {
+          rows.push({ id: 'P|' + e.file + '|' + lp.text, label: lp.text, group: groupOf(e), href: WORKOUT + 'notes.html?notes=' + encodeURIComponent(e.file) });
+        });
+        return;
+      }
+      if (!item.data || !Array.isArray(item.data.groups)) return;
+      item.data.groups.forEach(function (g) {
+        var label = g.name || shortTitle(e);
+        var stl = shortTitle(e);
+        if (stl && label.indexOf(stl) < 0 && g.name) label = stl + ' \u2014 ' + g.name;
+        var added = parse('ladderAdded:' + e.file, {});
+        var total = (g.steps || []).length + (added[g.name] || []).length;
+        if (total && !nextStep(e, g)) return; // ladder finished: off his list
+        rows.push({ id: 'L|' + e.file + '|' + g.name, label: label, group: groupFor(e, g.name), href: WORKOUT + 'ladder.html?ladder=' + encodeURIComponent(e.file) });
+      });
+    });
+    return rows;
+  }
+
+  function applyEdits(rows) {
+    var edits = parse('pendingEdits', {});
+    var renames = (edits.renames && typeof edits.renames === 'object') ? edits.renames : {};
+    var removed = (edits.removed && typeof edits.removed === 'object') ? edits.removed : {};
+    var order = Array.isArray(edits.order) ? edits.order : [];
+    var orderIdx = {};
+    order.forEach(function (id, i) { orderIdx[id] = i; });
+    var out = rows.filter(function (r) { return !removed[r.id]; }).map(function (r, i) {
+      return { id: r.id, label: renames[r.id] || r.label, group: r.group, href: r.href, seq: i };
+    });
+    out.sort(function (a, b) {
+      var ga = GROUPS.indexOf(a.group), gb = GROUPS.indexOf(b.group);
+      if (ga !== gb) return ga - gb;
+      var oa = orderIdx[a.id] !== undefined ? orderIdx[a.id] : Infinity;
+      var ob = orderIdx[b.id] !== undefined ? orderIdx[b.id] : Infinity;
+      if (oa !== ob) return oa - ob;
+      return a.seq - b.seq;
+    });
+    return out;
   }
 
   var lastSig = null;
-  function rebuild() {
-    var tabs = collect();
-    var sig = tabs.map(function (t) { return t.kind + '|' + t.id + '|' + t.label; }).join(';;');
+  function render(rows) {
+    var sig = rows.map(function (r) { return r.id + '|' + r.label + '|' + r.href; }).join(';;');
     if (sig === lastSig) return;
     lastSig = sig;
     bar.innerHTML = '';
-    tabs.forEach(function (t) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = t.label;
-      if (t.kind === 'book') b.className = 'et-book';
-      b.addEventListener('click', function () {
-        if (t.kind === 'row') {
-          var tr = pdBox.querySelector('tr[data-row-id="' + t.id + '"]');
-          if (!tr) { lastSig = null; rebuild(); return; }
-          tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          var old = tr.style.background;
-          tr.style.background = '#fef9c3';
-          setTimeout(function () { tr.style.background = old; }, 1600);
-        } else {
-          try {
-            localStorage.setItem('workoutBookView', JSON.stringify({ cat: 'all', pageId: t.id, scroll: t.scroll }));
-            sessionStorage.setItem('exerciseTabsJump', 'book');
-          } catch (e) {}
-          location.reload();
-        }
-      });
-      bar.appendChild(b);
+    rows.forEach(function (r) {
+      var a = document.createElement('a');
+      a.href = r.href;
+      a.textContent = r.label;
+      bar.appendChild(a);
     });
-    bar.hidden = tabs.length === 0;
+    bar.hidden = rows.length === 0;
   }
 
-  rebuild();
+  var loadedData = null;
+  function rebuild() { if (loadedData) render(applyEdits(buildRows(loadedData))); }
 
-  // After a Log Book tab jump, land on the book.
-  try {
-    if (sessionStorage.getItem('exerciseTabsJump') === 'book') {
-      sessionStorage.removeItem('exerciseTabsJump');
-      setTimeout(function () { wbBox.scrollIntoView({ block: 'start' }); }, 400);
-    }
-  } catch (e) {}
+  fetch('index.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (idx) {
+      var entries = (idx.exams || idx || []).filter(function (e) { return e && (e.ladder || e.notes) && !/reference-weight\.json$/.test(e.file || ''); });
+      var jobs = entries.map(function (e) {
+        if (!e.ladder) return Promise.resolve({ entry: e, data: null, notesEntry: true });
+        return fetch(e.file, { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (data) { return { entry: e, data: data }; })
+          .catch(function () { return null; });
+      });
+      return Promise.all(jobs);
+    })
+    .then(function (loaded) { loadedData = loaded || []; rebuild(); })
+    .catch(function () { loadedData = []; rebuild(); });
 
-  // Rebuild when the progress list or the book re-renders, and poll
-  // cheaply for sync-driven changes that re-render neither.
-  var timer = null;
-  function queue() {
-    if (timer) return;
-    timer = setTimeout(function () { timer = null; rebuild(); }, 250);
-  }
-  if (window.MutationObserver) {
-    var mo = new MutationObserver(queue);
-    mo.observe(pdBox, { childList: true, subtree: true });
-    mo.observe(wbBox, { childList: true, subtree: true });
-  }
-  setInterval(rebuild, 4000);
+  // His logged data syncs in after load; keep the tabs matching it.
+  setInterval(rebuild, 5000);
+  window.addEventListener('focus', rebuild);
 })();
