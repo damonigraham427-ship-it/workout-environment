@@ -1,31 +1,46 @@
-// Exercise tabs (Damoni, Dec 30, 2026, v2): Page 1 of the Workout
-// Environment is blank except for this tab bar at the top. One tab
-// per exercise name from his Workout Progress list — the same rows
-// pending.js used to render (same index entries, same data files,
-// same localStorage keys, same pending rule: a ladder group shows
-// while it has an undated next step; a notes list shows when never
-// added to, plus each note item that has progress). His front-page
-// edit layer ('pendingEdits') is honored for names he renamed, rows
-// he removed, and his saved order. Each tab is a link to that
-// exercise's own page on the Workout site: ladder.html?ladder=<file>
-// for ladder lists, notes.html?notes=<file> for note lists — the
-// same "Open list" addresses workout-topics.js uses. His own added
-// texts ('+ Add a text') have no page on the Workout site, so they
-// get no tab. This file only reads his data; it never writes it.
+// Exercise tabs + note pages (Damoni, Dec 30, 2026, v3): Page 1 of
+// the Workout Environment is blank except for this tab bar at the
+// top. One tab per exercise name from his Workout Progress list —
+// the same rows pending.js used to render (same index entries, same
+// data files, same localStorage keys, same pending rule), with his
+// 'pendingEdits' renames, removals, and order honored. Tapping a
+// tab does NOT leave this site: a note page for that exercise
+// appears — a box to type a note, a + button to add it, and the
+// exercise's notes stacked below with the newest on top, each new
+// note pushing the older ones down. Notes live in localStorage
+// 'exerciseNotes' ({byRow: {rowId: [{id, t, ts}]}, removed:
+// {noteId: ts}}), synced by this site's sync.js (union by note id,
+// newest first, deletion tombstones win). This file reads his
+// workout data; the only key it writes is 'exerciseNotes'.
 (function () {
   var page1 = document.getElementById('pamphlet-page-1');
   if (!page1) return;
-  var WORKOUT = 'https://damonigraham427-ship-it.github.io/workout/';
+  var NOTES_KEY = 'exerciseNotes';
 
   var st = document.createElement('style');
   st.textContent =
     '#exercise-tabs{display:flex;flex-wrap:wrap;gap:0.25rem;justify-content:center;margin:0 0 1rem}' +
-    '#exercise-tabs a{font-size:0.6rem;line-height:1.15;font-weight:700;padding:0.25rem 0.4rem;background:#fff;border:1.5px solid #1e3a8a;border-radius:6px;color:#1e3a8a;text-decoration:none;text-align:center}';
+    '#exercise-tabs button{font-size:0.6rem;line-height:1.15;font-weight:700;padding:0.25rem 0.4rem;background:#fff;border:1.5px solid #1e3a8a;border-radius:6px;color:#1e3a8a;cursor:pointer}' +
+    '#exercise-note-page{max-width:640px;margin:0 auto;text-align:left}' +
+    '#exercise-note-page h3{text-align:center;margin:0.2rem 0 0.8rem}' +
+    '.enp-back{font-size:0.85rem;padding:0.3rem 0.7rem;background:#fff;border:1.5px solid #1e3a8a;border-radius:6px;color:#1e3a8a;cursor:pointer;font-weight:700}' +
+    '.enp-add{display:flex;gap:0.4rem;margin:0 0 0.9rem}' +
+    '.enp-add input{flex:1;font-size:1rem;padding:0.5rem 0.6rem;border:1.5px solid #cbd5e1;border-radius:6px}' +
+    '.enp-add button{font-size:1.1rem;font-weight:700;padding:0.4rem 0.9rem;background:#1e3a8a;border:1.5px solid #1e3a8a;border-radius:6px;color:#fff;cursor:pointer}' +
+    '.enp-note{display:flex;gap:0.5rem;align-items:flex-start;background:var(--card,#fff);border:1px solid #cbd5e1;border-radius:8px;padding:0.55rem 0.7rem;margin:0 0 0.5rem}' +
+    '.enp-note p{flex:1;margin:0;font-size:0.95rem;white-space:pre-wrap;text-align:left}' +
+    '.enp-note button{flex:0 0 auto;font-size:0.8rem;padding:0.1rem 0.45rem;background:#fff;border:1px solid #cbd5e1;border-radius:6px;color:#64748b;cursor:pointer}' +
+    '.enp-empty{color:#94a3b8;text-align:center}';
   document.head.appendChild(st);
 
   var bar = document.createElement('div');
   bar.id = 'exercise-tabs';
   page1.appendChild(bar);
+
+  var notePage = document.createElement('section');
+  notePage.id = 'exercise-note-page';
+  notePage.hidden = true;
+  page1.appendChild(notePage);
 
   function parse(key, fallback) {
     try {
@@ -42,7 +57,7 @@
     } catch (e) { return null; }
   }
 
-  // Same grouping as the old Workout Progress list.
+  // ----- the exercise rows (same build as the old Progress list) -----
   var GROUPS = ['Upper Body', 'Abdominal', 'Lower Body', 'Running', 'General'];
   function groupOf(e) {
     var r = e.region || '';
@@ -100,10 +115,10 @@
       if (item.notesEntry) {
         var stored = parseRaw('workoutNotes:' + e.file);
         if (!stored || !stored.length) {
-          rows.push({ id: 'N|' + e.file, label: shortTitle(e), group: groupOf(e), href: WORKOUT + 'notes.html?notes=' + encodeURIComponent(e.file) });
+          rows.push({ id: 'N|' + e.file, label: shortTitle(e), group: groupOf(e) });
         }
         latestProgress(e.file).forEach(function (lp) {
-          rows.push({ id: 'P|' + e.file + '|' + lp.text, label: lp.text, group: groupOf(e), href: WORKOUT + 'notes.html?notes=' + encodeURIComponent(e.file) });
+          rows.push({ id: 'P|' + e.file + '|' + lp.text, label: lp.text, group: groupOf(e) });
         });
         return;
       }
@@ -115,7 +130,7 @@
         var added = parse('ladderAdded:' + e.file, {});
         var total = (g.steps || []).length + (added[g.name] || []).length;
         if (total && !nextStep(e, g)) return; // ladder finished: off his list
-        rows.push({ id: 'L|' + e.file + '|' + g.name, label: label, group: groupFor(e, g.name), href: WORKOUT + 'ladder.html?ladder=' + encodeURIComponent(e.file) });
+        rows.push({ id: 'L|' + e.file + '|' + g.name, label: label, group: groupFor(e, g.name) });
       });
     });
     return rows;
@@ -129,7 +144,7 @@
     var orderIdx = {};
     order.forEach(function (id, i) { orderIdx[id] = i; });
     var out = rows.filter(function (r) { return !removed[r.id]; }).map(function (r, i) {
-      return { id: r.id, label: renames[r.id] || r.label, group: r.group, href: r.href, seq: i };
+      return { id: r.id, label: renames[r.id] || r.label, group: r.group, seq: i };
     });
     out.sort(function (a, b) {
       var ga = GROUPS.indexOf(a.group), gb = GROUPS.indexOf(b.group);
@@ -142,23 +157,132 @@
     return out;
   }
 
+  // ----- notes storage -----
+  function loadNotes() {
+    var s = parse(NOTES_KEY, {});
+    if (!s.byRow || typeof s.byRow !== 'object') s.byRow = {};
+    if (!s.removed || typeof s.removed !== 'object') s.removed = {};
+    return s;
+  }
+  function saveNotes(s) { try { localStorage.setItem(NOTES_KEY, JSON.stringify(s)); } catch (e) {} }
+  function notesFor(rowId) {
+    var s = loadNotes();
+    var arr = Array.isArray(s.byRow[rowId]) ? s.byRow[rowId] : [];
+    return arr.filter(function (n) { return n && !(typeof s.removed[n.id] === 'number' && s.removed[n.id] >= (n.ts || 0)); })
+      .slice()
+      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }); // newest on top
+  }
+
+  // ----- the note page -----
+  var openRow = null;
+  function closePage() {
+    openRow = null;
+    notePage.hidden = true;
+    notePage.innerHTML = '';
+    bar.hidden = false;
+    rebuild();
+  }
+  function openPage(row) {
+    openRow = row;
+    bar.hidden = true;
+    notePage.hidden = false;
+    notePage.innerHTML = '';
+
+    var back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'enp-back';
+    back.textContent = '\u2190 Back';
+    back.addEventListener('click', closePage);
+    notePage.appendChild(back);
+
+    var h = document.createElement('h3');
+    h.textContent = row.label;
+    notePage.appendChild(h);
+
+    var addRow = document.createElement('div');
+    addRow.className = 'enp-add';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Type a note\u2026';
+    input.maxLength = 500;
+    var plus = document.createElement('button');
+    plus.type = 'button';
+    plus.textContent = '+';
+    plus.title = 'Add note';
+    addRow.appendChild(input);
+    addRow.appendChild(plus);
+    notePage.appendChild(addRow);
+
+    var list = document.createElement('div');
+    notePage.appendChild(list);
+
+    function renderList() {
+      list.innerHTML = '';
+      var notes = notesFor(row.id);
+      if (!notes.length) {
+        var p = document.createElement('p');
+        p.className = 'enp-empty';
+        p.textContent = 'No notes yet.';
+        list.appendChild(p);
+        return;
+      }
+      notes.forEach(function (n) {
+        var card = document.createElement('div');
+        card.className = 'enp-note';
+        var txt = document.createElement('p');
+        txt.textContent = n.t;
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '\u00d7';
+        del.title = 'Delete note';
+        del.addEventListener('click', function () {
+          var s = loadNotes();
+          s.removed[n.id] = Date.now();
+          if (Array.isArray(s.byRow[row.id])) s.byRow[row.id] = s.byRow[row.id].filter(function (x) { return x.id !== n.id; });
+          saveNotes(s);
+          renderList();
+        });
+        card.appendChild(txt);
+        card.appendChild(del);
+        list.appendChild(card);
+      });
+    }
+    function doAdd() {
+      var v = input.value.trim();
+      if (!v) return;
+      var s = loadNotes();
+      if (!Array.isArray(s.byRow[row.id])) s.byRow[row.id] = [];
+      s.byRow[row.id].unshift({ id: 'en' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), t: v, ts: Date.now() });
+      saveNotes(s);
+      input.value = '';
+      renderList();
+      input.focus();
+    }
+    plus.addEventListener('click', doAdd);
+    input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doAdd(); });
+    renderList();
+    input.focus();
+  }
+
+  // ----- the tab bar -----
   var lastSig = null;
-  function render(rows) {
-    var sig = rows.map(function (r) { return r.id + '|' + r.label + '|' + r.href; }).join(';;');
+  function renderBar(rows) {
+    var sig = rows.map(function (r) { return r.id + '|' + r.label; }).join(';;');
     if (sig === lastSig) return;
     lastSig = sig;
     bar.innerHTML = '';
     rows.forEach(function (r) {
-      var a = document.createElement('a');
-      a.href = r.href;
-      a.textContent = r.label;
-      bar.appendChild(a);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = r.label;
+      b.addEventListener('click', function () { openPage(r); });
+      bar.appendChild(b);
     });
-    bar.hidden = rows.length === 0;
+    bar.hidden = rows.length === 0 || !notePage.hidden;
   }
 
   var loadedData = null;
-  function rebuild() { if (loadedData) render(applyEdits(buildRows(loadedData))); }
+  function rebuild() { if (loadedData) renderBar(applyEdits(buildRows(loadedData))); }
 
   fetch('index.json', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -177,6 +301,6 @@
     .catch(function () { loadedData = []; rebuild(); });
 
   // His logged data syncs in after load; keep the tabs matching it.
-  setInterval(rebuild, 5000);
-  window.addEventListener('focus', rebuild);
+  setInterval(function () { if (notePage.hidden) rebuild(); }, 5000);
+  window.addEventListener('focus', function () { if (notePage.hidden) rebuild(); });
 })();

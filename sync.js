@@ -12,7 +12,7 @@
     appId: "1:534075148283:web:8d7d1110bbd561dcc0ed5e"
   };
 
-  var EXACT_KEYS = ['examHistory', 'examProgress', 'notepadNotes', 'notepadCleared', 'qualityNotes', 'qualityCleared', 'researchNotes', 'backdoorLog', 'frontChecklist', 'pendingEdits', 'portalPages', 'workoutBook', 'portalNotepad'];
+  var EXACT_KEYS = ['examHistory', 'examProgress', 'notepadNotes', 'notepadCleared', 'qualityNotes', 'qualityCleared', 'researchNotes', 'backdoorLog', 'frontChecklist', 'pendingEdits', 'portalPages', 'workoutBook', 'portalNotepad', 'exerciseNotes'];
   var PREFIXES = ['workoutNotes:', 'ladderDates:', 'ladderAdded:', 'ladderSets:', 'noteProgress:'];
   // Removed lists (Pump Circumference — Damoni, Nov 26, 2026): their stored
   // entries are purged on every device and deleted from the cloud copy.
@@ -252,6 +252,29 @@
     });
     return out;
   }
+  function mergeExerciseNotes(L, R) { // exerciseNotes: per exercise row, notes union by id, newest first; deletion tombstones win over older versions
+    L = (L && typeof L === 'object') ? L : {};
+    R = (R && typeof R === 'object') ? R : {};
+    var removed = {};
+    [L.removed || {}, R.removed || {}].forEach(function (m) {
+      Object.keys(m).forEach(function (id) { if (removed[id] === undefined || m[id] > removed[id]) removed[id] = m[id]; });
+    });
+    var byRow = {};
+    [L.byRow || {}, R.byRow || {}].forEach(function (m) {
+      Object.keys(m).forEach(function (row) {
+        var seen = {};
+        (byRow[row] || []).forEach(function (n) { seen[n.id] = 1; });
+        (Array.isArray(m[row]) ? m[row] : []).forEach(function (n) {
+          if (n && n.id && !seen[n.id]) { (byRow[row] = byRow[row] || []).push(n); seen[n.id] = 1; }
+        });
+      });
+    });
+    Object.keys(byRow).forEach(function (row) {
+      byRow[row] = byRow[row].filter(function (n) { return !(typeof removed[n.id] === 'number' && removed[n.id] >= (n.ts || 0)); });
+      byRow[row].sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    });
+    return { byRow: byRow, removed: removed };
+  }
   function mergeState(local, remote) {
     var out = {};
     var keys = {};
@@ -270,6 +293,7 @@
       else if (k === 'portalPages') out[k] = mergePortalPages(L, R);
       else if (k === 'workoutBook') out[k] = mergeWorkoutBook(L, R);
       else if (k === 'portalNotepad') out[k] = mergePortalNotepad(L, R);
+      else if (k === 'exerciseNotes') out[k] = mergeExerciseNotes(L, R);
       else out[k] = mergeGeneric(L, R);
     });
     return out;
